@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrisisOps – Disaster Management & Emergency Assistance Portal (SIH26206)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- TOP NAVIGATION BAR -->
+  <header class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="#home" class="brand" data-nav="home">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 3L6 9V19C6 28.1 11.97 36.42 20 39C28.03 36.42 34 28.1 34 19V9L20 3Z" fill="#0B3B49" stroke="#00A896" stroke-width="2.2"/>
+            <path d="M11 21H15.5L18 14.5L21.5 26.5L24.5 18.5L26.5 21H29" stroke="#E63946" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">CrisisOps</span>
+          <span class="brand-sub">SIH26206 Portal</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main Navigation">
+        <button class="nav-link active" data-nav="home" data-i18n="nav_home">Home</button>
+        <button class="nav-link" data-nav="live-map" data-i18n="nav_map">Live Map</button>
+        <button class="nav-link" data-nav="uml" data-i18n="nav_uml">UML Diagrams</button>
+        <button class="nav-link" data-nav="emergency-info" data-i18n="nav_info">Emergency Info</button>
+        <button class="nav-link" id="nav-about-btn" data-i18n="nav_about">Team & SIH</button>
+        <button class="nav-link hidden" id="nav-dashboard-btn" data-nav="dashboard" data-i18n="nav_dash">My Dashboard</button>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-switcher" role="group" aria-label="Language Switcher">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="kn">ಕನ್ನಡ</button>
+          <button type="button" class="lang-btn" data-lang="hi">हिन्दी</button>
+        </div>
+
+        <button id="motion-toggle-btn" class="btn-motion" title="Toggle 3D Animations & Parallax" aria-pressed="true">
+          <span class="motion-dot"></span>
+          <span id="motion-label">3D Motion: ON</span>
+        </button>
+
+        <!-- Notification Bell (Visible when logged in) -->
+        <div class="notif-wrapper hidden" id="notif-wrapper">
+          <button id="notif-bell-btn" class="btn-icon-bell" aria-label="Notifications" title="Notifications">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notif-badge hidden" id="notif-badge">0</span>
+          </button>
+          <div class="notif-dropdown hidden" id="notif-dropdown">
+            <div class="notif-header">
+              <strong>Notifications</strong>
+              <button id="mark-all-read-btn" class="btn-link-sm">Mark all read</button>
+            </div>
+            <div class="notif-list" id="notif-list"></div>
+          </div>
+        </div>
+
+        <!-- Auth Controls -->
+        <button id="nav-login-btn" class="btn btn-outline-teal" data-i18n="nav_login">Login / Register</button>
+        <div class="user-pill-group hidden" id="user-pill-group">
+          <span class="user-role-pill" id="user-role-pill">Citizen</span>
+          <button id="nav-logout-btn" class="btn btn-sm btn-ghost-dark" title="Logout">Logout</button>
+        </div>
+
+        <!-- Raised 3D SOS Button -->
+        <button id="nav-sos-btn" class="btn-sos-3d btn-sos-nav" title="Send Emergency SOS">
+          <span class="sos-sonar"></span>
+          <span class="sos-face" data-i18n="nav_sos">SOS</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LIVE TOAST ALERTS CONTAINER -->
+  <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+  <main class="main-shell">
+    <!-- ==================== PUBLIC HOME VIEW ==================== -->
+    <section id="view-home" class="view-section active">
+      <!-- Split Hero -->
+      <div class="hero-section">
+        <div class="hero-content">
+          <div class="hero-badge-row">
+            <span class="pill pill-teal">Smart India Hackathon • SIH26206</span>
+            <span class="pill pill-emerald">24×7 Rapid Response</span>
+          </div>
+          <h1 class="hero-title">
+            <span data-i18n="hero_title_1">Connecting People,</span><br />
+            <span data-i18n="hero_title_2">Coordinating Rescue,</span><br />
+            <span class="text-turquoise" data-i18n="hero_title_3">Building Resilience.</span>
+          </h1>
+          <p class="hero-subtitle" data-i18n="hero_sub">
+            CrisisOps unifies citizen SOS alerts, real-time disaster mapping, and NDRF/SDRF dispatch workflows into one clear, Object-Oriented emergency portal.
+          </p>
+          <div class="hero-cta-row">
+            <button id="hero-sos-btn" class="btn-sos-3d btn-sos-lg">
+              <span class="sos-sonar"></span>
+              <span class="sos-face" data-i18n="hero_sos_btn">🚨 Send Emergency SOS</span>
+            </button>
+            <button id="hero-report-btn" class="btn btn-amber-3d" data-i18n="hero_rep_btn">
+              📍 Report Disaster
+            </button>
+            <button id="hero-uml-btn" class="btn btn-outline-teal" data-i18n="hero_uml_btn">
+              📐 View UML Diagrams
+            </button>
+          </div>
+          <div class="hero-stats-mini">
+            <div class="mini-stat">
+              <strong id="hero-stat-teams">4</strong>
+              <span>Response Units</span>
+            </div>
+            <div class="mini-stat">
+              <strong id="hero-stat-incidents">4</strong>
+              <span>Tracked Incidents</span>
+            </div>
+            <div class="mini-stat">
+              <strong id="hero-stat-facilities">6</strong>
+              <span>Hospitals & Shelters</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D Interactive Emergency Radar / Globe Diorama -->
+        <div class="hero-diorama-wrap" id="hero-diorama-wrap">
+          <!-- Mouse-tilt 3D Globe & SVG Orbital Rings (text pills sit outside for 100% HD clarity) -->
+          <div class="hero-radar-stage" id="hero-radar-stage">
+            <div class="radar-glow"></div>
+            <div class="globe-ground-shadow"></div>
+
+            <!-- Crisp Vector Orbital Rings -->
+            <svg class="radar-orbits-svg" viewBox="0 0 360 360" aria-hidden="true">
+              <ellipse cx="180" cy="180" rx="168" ry="64" fill="none" stroke="rgba(0, 168, 150, 0.42)" stroke-width="1.25" stroke-dasharray="6 5" vector-effect="non-scaling-stroke" transform="rotate(-14 180 180)" />
+              <ellipse cx="180" cy="180" rx="146" ry="52" fill="none" stroke="rgba(29, 112, 184, 0.30)" stroke-width="1.25" vector-effect="non-scaling-stroke" transform="rotate(18 180 180)" />
+              <ellipse cx="180" cy="180" rx="126" ry="40" fill="none" stroke="rgba(230, 57, 70, 0.28)" stroke-width="1.25" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" />
+            </svg>
+
+            <!-- HD 230x230 Vector Globe -->
+            <div class="radar-globe-core">
+              <svg class="globe-grid-svg" viewBox="0 0 230 230" aria-hidden="true">
+                <defs>
+                  <radialGradient id="globeSphereGrad" cx="35%" cy="30%" r="72%">
+                    <stop offset="0%" stop-color="#00A896" />
+                    <stop offset="38%" stop-color="#008B7D" />
+                    <stop offset="72%" stop-color="#0B3B49" />
+                    <stop offset="100%" stop-color="#062530" />
+                  </radialGradient>
+                  <clipPath id="globeClip">
+                    <circle cx="115" cy="115" r="113" />
+                  </clipPath>
+                </defs>
+
+                <circle cx="115" cy="115" r="113" fill="url(#globeSphereGrad)" />
+
+                <g clip-path="url(#globeClip)">
+                  <!-- Latitude & Longitude Vector Grid -->
+                  <ellipse cx="115" cy="115" rx="113" ry="34" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.1" />
+                  <ellipse cx="115" cy="70" rx="98" ry="22" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1" />
+                  <ellipse cx="115" cy="160" rx="98" ry="22" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1" />
+                  <ellipse cx="115" cy="115" rx="46" ry="113" fill="none" stroke="rgba(255,255,255,0.20)" stroke-width="1.1" />
+                  <ellipse cx="115" cy="115" rx="86" ry="113" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+                  <line x1="115" y1="2" x2="115" y2="228" stroke="rgba(255,255,255,0.16)" stroke-width="1" />
+
+                  <!-- Stylized Vector Landmass / Coastal Grid Contours -->
+                  <path d="M58 64 L82 54 L106 60 L118 76 L108 98 L88 104 L74 90 Z" fill="rgba(255,255,255,0.12)" stroke="rgba(0,168,150,0.65)" stroke-width="1.2" />
+                  <path d="M126 78 L152 68 L174 84 L168 118 L148 144 L134 128 L124 98 Z" fill="rgba(255,255,255,0.14)" stroke="rgba(233,196,106,0.55)" stroke-width="1.2" />
+                  <path d="M64 132 L92 126 L106 148 L96 176 L72 168 Z" fill="rgba(255,255,255,0.10)" stroke="rgba(0,168,150,0.5)" stroke-width="1.1" />
+                </g>
+
+                <!-- Translucent Radar Sweep Cone -->
+                <g class="globe-sweep-rotator">
+                  <path d="M115 115 L115 2 A113 113 0 0 1 198 38 Z" fill="rgba(0, 168, 150, 0.28)" />
+                  <line x1="115" y1="115" x2="115" y2="2" stroke="#E9C46A" stroke-width="1.6" stroke-opacity="0.85" />
+                </g>
+
+                <!-- 4 Glowing Coordinate Ping Markers -->
+                <circle cx="88" cy="108" r="4.5" fill="#1D70B8" stroke="#FFFFFF" stroke-width="1.5" />
+                <circle cx="132" cy="134" r="4.5" fill="#E98A15" stroke="#FFFFFF" stroke-width="1.5" />
+                <circle cx="156" cy="116" r="4.5" fill="#E76F51" stroke="#FFFFFF" stroke-width="1.5" />
+                <circle cx="144" cy="84" r="4.5" fill="#E63946" stroke="#FFFFFF" stroke-width="1.5" />
+
+                <!-- Rim-Light & Glass Specular Highlight -->
+                <circle cx="115" cy="115" r="112" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" />
+                <ellipse cx="82" cy="62" rx="44" ry="22" fill="rgba(255,255,255,0.12)" transform="rotate(-24 82 62)" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- 4 Crisp, Non-Colliding Outer-Quadrant Disaster Beacon Pills -->
+          <div class="beacon-pill beacon-flood">
+            <span class="beacon-dot dot-cobalt"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D70B8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0" />
+              <path d="M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0" />
+              <path d="M12 3v5" />
+            </svg>
+            <span>Flood • Bengaluru</span>
+          </div>
+
+          <div class="beacon-pill beacon-landslide">
+            <span class="beacon-dot dot-amber"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E98A15" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 20h18L13 5l-4 7-2-3-4 11z" />
+            </svg>
+            <span>Landslide • Wayanad</span>
+          </div>
+
+          <div class="beacon-pill beacon-cyclone">
+            <span class="beacon-dot dot-terracotta"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E76F51" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 12c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 6 5.5 6 9c0 5 4.5 9 10 9" />
+              <path d="M12 12c-2.5 0-4.5 2-4.5 4.5S9.5 21 12 21" />
+            </svg>
+            <span>Cyclone • Chennai</span>
+          </div>
+
+          <div class="beacon-pill beacon-fire">
+            <span class="beacon-dot dot-coral"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E63946" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3c2.5 3 5 5.5 5 9a5 5 0 0 1-10 0c0-2.2 1-4 2.5-5.5 0 1.8 1 3 2.5 3 0-2.5 0-4.5 0-6.5z" />
+            </svg>
+            <span>Rescue • Guwahati</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colour-Coded Live Alerts Strip -->
+      <div class="section-block">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow text-coral" data-i18n="sec_alerts_eyebrow">LIVE SITUATION FEED</span>
+            <h2 data-i18n="sec_alerts_title">Active Disaster Alerts Across India</h2>
+          </div>
+          <button class="btn btn-sm btn-outline-teal" data-nav="live-map">Explore Full Map →</button>
+        </div>
+        <div class="alerts-strip" id="live-alerts-strip"></div>
+      </div>
+
+      <!-- Interactive Affected Areas Map -->
+      <div class="section-block" id="section-live-map">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow text-cobalt" data-i18n="sec_map_eyebrow">REAL-TIME GIS</span>
+            <h2 data-i18n="sec_map_title">Interactive Affected Areas & Facilities Map</h2>
+          </div>
+          <div class="map-filters" id="public-map-filters">
+            <label class="filter-pill filter-coral">
+              <input type="checkbox" value="incidents" checked />
+              <span>Incidents</span>
+            </label>
+            <label class="filter-pill filter-cobalt">
+              <input type="checkbox" value="hospitals" checked />
+              <span>Hospitals</span>
+            </label>
+            <label class="filter-pill filter-emerald">
+              <input type="checkbox" value="shelters" checked />
+              <span>Relief Shelters</span>
+            </label>
+          </div>
+        </div>
+        <div class="card map-card">
+          <div id="public-map" class="leaflet-map-box"></div>
+        </div>
+      </div>
+
+      <!-- Emergency Helplines -->
+      <div class="section-block" id="section-emergency-info">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow text-amber" data-i18n="sec_help_eyebrow">TOLL-FREE & CONTROL ROOMS</span>
+            <h2 data-i18n="sec_help_title">National & State Emergency Helplines</h2>
+          </div>
+        </div>
+        <div class="helpline-grid" id="helpline-grid"></div>
+      </div>
+
+      <!-- 3D Flip Safety Guideline Cards -->
+      <div class="section-block">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow text-emerald" data-i18n="sec_safe_eyebrow">PREPAREDNESS GUIDE</span>
+            <h2><span data-i18n="sec_safe_title">Disaster Safety Protocols</span> <span class="sub-hint">(Hover or Click Card to Flip)</span></h2>
+          </div>
+        </div>
+        <div class="safety-grid" id="safety-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== UML DIAGRAMS VIEW ==================== -->
+    <section id="view-uml" class="view-section">
+      <div class="section-block">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow text-teal" data-i18n="sec_uml_eyebrow">OBJECT-ORIENTED MODELLING (OOM)</span>
+            <h2 data-i18n="sec_uml_title">UML Architecture & Design Diagrams</h2>
+            <p class="section-desc">
+              Auto-loads PNGs from <code>diagrams/</code> or your locally uploaded files (saved persistently in IndexedDB). Click <strong>Full-Screen Zoom</strong> for classroom presentation.
+            </p>
+          </div>
+        </div>
+        <div class="uml-grid" id="uml-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== CITIZEN DASHBOARD ==================== -->
+    <section id="view-citizen" class="view-section">
+      <div class="dashboard-banner banner-teal">
+        <div>
+          <span class="pill pill-emerald">Citizen Portal</span>
+          <h2 id="citizen-welcome-title">Welcome, Citizen</h2>
+          <p>Submit emergency SOS alerts, report local disasters, track rescue status in real time, and locate nearby shelters.</p>
+        </div>
+        <div class="banner-actions">
+          <button class="btn btn-sm btn-outline-light" data-citizen-tab="sos">🚨 Quick SOS</button>
+          <button class="btn btn-sm btn-amber-3d" data-citizen-tab="track">📡 Track Requests</button>
+        </div>
+      </div>
+
+      <div class="tab-bar" id="citizen-tabs">
+        <button class="tab-btn active" data-citizen-tab="sos">🚨 SOS Emergency</button>
+        <button class="tab-btn" data-citizen-tab="report">📍 Report a Disaster</button>
+        <button class="tab-btn" data-citizen-tab="track">📊 Track My Requests</button>
+        <button class="tab-btn" data-citizen-tab="facilities">🏥 Map & Nearby Facilities</button>
+      </div>
+
+      <!-- Tab: SOS Emergency -->
+      <div class="tab-panel active" id="citizen-tab-sos">
+        <div class="grid-2-col">
+          <div class="card form-card">
+            <h3 data-i18n="cit_sos_title">Send Immediate SOS Request</h3>
+            <p class="muted-text">Dispatches directly to the CrisisOps Command Center for priority review and rescue team assignment.</p>
+            <div class="alert-inline alert-error hidden" id="sos-error-box"></div>
+            <div class="alert-inline alert-success hidden" id="sos-success-box"></div>
+            <form id="citizen-sos-form" novalidate>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="sos-type">Disaster Type *</label>
+                  <select id="sos-type" required>
+                    <option value="">Select type...</option>
+                    <option value="Flood">Flood</option>
+                    <option value="Landslide">Landslide</option>
+                    <option value="Cyclone">Cyclone</option>
+                    <option value="Earthquake">Earthquake</option>
+                    <option value="Fire">Fire</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="sos-severity">Severity / Priority *</label>
+                  <select id="sos-severity" required>
+                    <option value="">Select severity...</option>
+                    <option value="Critical">Critical (Life-Threatening)</option>
+                    <option value="High">High (Urgent Rescue)</option>
+                    <option value="Medium">Medium (Stranded / Supplies)</option>
+                    <option value="Low">Low (Advisory)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="sos-desc">Situation Description *</label>
+                <textarea id="sos-desc" rows="3" placeholder="Describe people trapped, water level, medical needs, or landmarks..." required></textarea>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="sos-lat">Latitude *</label>
+                  <input type="number" step="any" id="sos-lat" placeholder="e.g. 12.9716" required />
+                </div>
+                <div class="form-group">
+                  <label for="sos-lng">Longitude *</label>
+                  <input type="number" step="any" id="sos-lng" placeholder="e.g. 77.5946" required />
+                </div>
+              </div>
+              <div class="form-actions-row">
+                <button type="button" id="sos-autopick-btn" class="btn btn-sm btn-outline-teal">📍 Auto-Pick My Coordinates</button>
+                <button type="submit" class="btn-sos-3d btn-sos-md">
+                  <span class="sos-face">🚨 Dispatch SOS Now</span>
+                </button>
+              </div>
+            </form>
+          </div>
+          <div class="card map-card">
+            <div class="card-header-compact">
+              <strong>Click Map to Pin SOS Location</strong>
+              <span class="pill pill-cobalt">Interactive Picker</span>
+            </div>
+            <div id="citizen-sos-map" class="leaflet-map-box map-medium"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Report a Disaster -->
+      <div class="tab-panel" id="citizen-tab-report">
+        <div class="card form-card max-w-820">
+          <h3 data-i18n="cit_rep_title">Report a Disaster Incident</h3>
+          <p class="muted-text">Includes automatic ~5 km duplicate incident detection to help coordinators consolidate alerts.</p>
+          <div class="alert-inline alert-warning hidden" id="report-dup-warning"></div>
+          <div class="alert-inline alert-error hidden" id="report-error-box"></div>
+          <div class="alert-inline alert-success hidden" id="report-success-box"></div>
+          <form id="citizen-report-form" novalidate>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="rep-type">Disaster Type *</label>
+                <select id="rep-type" required>
+                  <option value="">Select type...</option>
+                  <option value="Flood">Flood</option>
+                  <option value="Landslide">Landslide</option>
+                  <option value="Cyclone">Cyclone</option>
+                  <option value="Earthquake">Earthquake</option>
+                  <option value="Fire">Fire</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="rep-severity">Observed Severity *</label>
+                <select id="rep-severity" required>
+                  <option value="">Select severity...</option>
+                  <option value="Critical">Critical</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="rep-location">Location / Area Name *</label>
+              <input type="text" id="rep-location" placeholder="e.g. Koramangala 4th Block, Bengaluru" required />
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="rep-lat">Latitude *</label>
+                <input type="number" step="any" id="rep-lat" value="12.9352" required />
+              </div>
+              <div class="form-group">
+                <label for="rep-lng">Longitude *</label>
+                <input type="number" step="any" id="rep-lng" value="77.6245" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="rep-desc">Incident Details *</label>
+              <textarea id="rep-desc" rows="3" placeholder="Provide road blockages, structural damage, or affected households..." required></textarea>
+            </div>
+            <div class="form-group">
+              <label for="rep-image">Optional Incident Photo (Preview)</label>
+              <input type="file" id="rep-image" accept="image/*" />
+              <div id="rep-image-preview-wrap" class="image-preview-wrap hidden">
+                <img id="rep-image-preview" alt="Incident preview" />
+                <button type="button" id="rep-clear-img" class="btn btn-sm btn-ghost-dark">Remove Image</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-amber-3d">Submit Disaster Report</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Tab: Track My Requests -->
+      <div class="tab-panel" id="citizen-tab-track">
+        <div class="tracker-list" id="citizen-requests-list"></div>
+      </div>
+
+      <!-- Tab: Emergency Map & Nearby Facilities -->
+      <div class="tab-panel" id="citizen-tab-facilities">
+        <div class="grid-2-col">
+          <div class="card map-card">
+            <div class="card-header-compact">
+              <strong>Hospitals & Relief Shelters Map</strong>
+              <span class="pill pill-emerald">Live Directory</span>
+            </div>
+            <div id="citizen-facilities-map" class="leaflet-map-box map-medium"></div>
+          </div>
+          <div class="facilities-directory" id="citizen-facilities-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMINISTRATOR DASHBOARD ==================== -->
+    <section id="view-admin" class="view-section">
+      <div class="dashboard-banner banner-teal">
+        <div>
+          <span class="pill pill-amber">Command & Control</span>
+          <h2 data-i18n="adm_title">Administrator Operations Center</h2>
+          <p>Review incoming SOS requests, set priorities, dispatch available Rescue Teams, and monitor resolution metrics.</p>
+        </div>
+        <div class="banner-actions">
+          <button id="admin-generate-report-btn" class="btn btn-amber-3d">📄 Generate Summary Report</button>
+        </div>
+      </div>
+
+      <!-- 4 Colourful 3D KPI Cards -->
+      <div class="kpi-grid" id="admin-kpi-grid"></div>
+
+      <!-- Admin Map + Rescue Team Availability -->
+      <div class="grid-2-col section-spacer">
+        <div class="card map-card">
+          <div class="card-header-compact">
+            <strong>All Active Incidents & SOS Map</strong>
+            <span class="pill pill-coral">Severity Overlay</span>
+          </div>
+          <div id="admin-map" class="leaflet-map-box map-medium"></div>
+        </div>
+        <div class="card">
+          <div class="card-header-compact">
+            <strong>Rescue Team Availability</strong>
+            <span class="pill pill-teal">Live Unit Status</span>
+          </div>
+          <div class="teams-grid" id="admin-teams-grid"></div>
+        </div>
+      </div>
+
+      <!-- SOS & Incident Management Table -->
+      <div class="card section-spacer">
+        <div class="card-header-compact">
+          <div>
+            <h3>SOS & Incident State Machine Queue</h3>
+            <p class="muted-text">Enforces UML State Transitions: <code>Submitted → Under Review → Assigned → In Progress → Resolved</code></p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID & Type</th>
+                <th>Citizen & Details</th>
+                <th>Priority</th>
+                <th>UML State</th>
+                <th>Assigned Unit</th>
+                <th>Command Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-requests-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Manage Users Directory -->
+      <div class="card section-spacer">
+        <div class="card-header-compact">
+          <h3>Registered Portal Users Directory</h3>
+          <span class="pill pill-cobalt">Role Access Control</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RESCUE TEAM DASHBOARD ==================== -->
+    <section id="view-rescue" class="view-section">
+      <div class="dashboard-banner banner-cobalt">
+        <div>
+          <span class="pill pill-emerald" id="rescue-unit-status-pill">Status: Available</span>
+          <h2 id="rescue-welcome-title">Rescue Team Operations</h2>
+          <p id="rescue-unit-subtitle">Field deployment queue, live coordinates map, and assignment state transitions.</p>
+        </div>
+      </div>
+
+      <div class="grid-2-col section-spacer">
+        <div>
+          <h3 class="sub-heading">Active Assigned Operations</h3>
+          <div class="rescue-cards-stack" id="rescue-assigned-grid"></div>
+        </div>
+        <div class="card map-card">
+          <div class="card-header-compact">
+            <strong>Field Deployment Map</strong>
+            <span class="pill pill-coral">Click "Focus on Map" to Zoom</span>
+          </div>
+          <div id="rescue-map" class="leaflet-map-box map-medium"></div>
+        </div>
+      </div>
+
+      <div class="card section-spacer">
+        <div class="card-header-compact">
+          <h3>Completed Operations Log</h3>
+          <span class="pill pill-emerald">Resolved History</span>
+        </div>
+        <div class="completed-log" id="rescue-completed-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== AUTH MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card modal-3d">
+      <button class="modal-close" id="auth-modal-close" aria-label="Close modal">&times;</button>
+      <div class="modal-header-tabs">
+        <button class="modal-tab active" data-auth-tab="login">Login</button>
+        <button class="modal-tab" data-auth-tab="register">Citizen Register</button>
+      </div>
+
+      <!-- Login Panel -->
+      <div id="auth-panel-login">
+        <h3 id="auth-modal-title">Sign In to CrisisOps</h3>
+        <p class="muted-text">Use 1-click Demo Login or enter credentials below.</p>
+
+        <div class="quick-demo-box">
+          <span class="quick-demo-label">Quick Fill Demo Login:</span>
+          <div class="quick-demo-btns">
+            <button type="button" class="btn-demo demo-teal" data-demo-role="citizen">👤 Citizen</button>
+            <button type="button" class="btn-demo demo-amber" data-demo-role="admin">🛡️ Admin</button>
+            <button type="button" class="btn-demo demo-cobalt" data-demo-role="rescue">🚑 Rescue Team</button>
+          </div>
+        </div>
+
+        <div class="alert-inline alert-error hidden" id="login-error-box"></div>
+
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label for="login-email">Email Address</label>
+            <input type="email" id="login-email" placeholder="e.g. ananya@crisisops.in" required />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="Enter password" required />
+          </div>
+          <button type="submit" class="btn btn-teal btn-block">Sign In</button>
+        </form>
+      </div>
+
+      <!-- Citizen Registration Panel -->
+      <div id="auth-panel-register" class="hidden">
+        <h3>Create Citizen Account</h3>
+        <p class="muted-text">Register to submit SOS alerts and track rescue operations.</p>
+        <div class="alert-inline alert-error hidden" id="register-error-box"></div>
+        <div class="alert-inline alert-success hidden" id="register-success-box"></div>
+        <form id="register-form" novalidate>
+          <div class="form-group">
+            <label for="reg-name">Full Name *</label>
+            <input type="text" id="reg-name" placeholder="e.g. Aarav Sharma" required />
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="reg-email">Email *</label>
+              <input type="email" id="reg-email" placeholder="aarav@example.in" required />
+            </div>
+            <div class="form-group">
+              <label for="reg-phone">Phone *</label>
+              <input type="tel" id="reg-phone" placeholder="+91 98765 43210" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="reg-address">City / Address *</label>
+            <input type="text" id="reg-address" placeholder="e.g. Indiranagar, Bengaluru" required />
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Password *</label>
+            <input type="password" id="reg-password" placeholder="Min 6 characters" required />
+          </div>
+          <button type="submit" class="btn btn-emerald btn-block">Register Citizen Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== UML LIGHTBOX MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="uml-lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-card modal-3d">
+      <div class="lightbox-toolbar">
+        <div>
+          <strong id="lightbox-title">UML Diagram</strong>
+          <span class="muted-text" id="lightbox-subtitle"></span>
+        </div>
+        <div class="lightbox-controls">
+          <button type="button" id="lb-prev-btn" class="btn btn-sm btn-outline-light">← Prev</button>
+          <button type="button" id="lb-zoom-out" class="btn btn-sm btn-outline-light">−</button>
+          <span id="lb-zoom-pct" class="zoom-pct">100%</span>
+          <button type="button" id="lb-zoom-in" class="btn btn-sm btn-outline-light">+</button>
+          <button type="button" id="lb-zoom-reset" class="btn btn-sm btn-outline-light">Reset</button>
+          <button type="button" id="lb-next-btn" class="btn btn-sm btn-outline-light">Next →</button>
+          <button type="button" id="lb-close-btn" class="btn btn-sm btn-coral">✕ Close</button>
+        </div>
+      </div>
+      <div class="lightbox-stage" id="lightbox-stage">
+        <img id="lightbox-img" alt="Full-Screen UML Diagram" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN PRINTABLE REPORT MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="report-modal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg modal-3d">
+      <button class="modal-close no-print" id="report-modal-close" aria-label="Close report">&times;</button>
+      <div id="report-printable-body"></div>
+      <div class="report-actions no-print">
+        <button type="button" id="report-print-btn" class="btn btn-teal">🖨️ Print / Save PDF</button>
+        <button type="button" id="report-close-btn" class="btn btn-outline-teal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TEAM & SIH MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+    <div class="modal-card modal-lg modal-3d">
+      <button class="modal-close" id="about-modal-close" aria-label="Close modal">&times;</button>
+      <div id="about-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== OOM OBJECT INSPECTOR DRAWER ==================== -->
+  <button id="oom-inspector-toggle" class="oom-fab no-print" aria-expanded="false" title="Open Live OOM Object & State Inspector">
+    <span class="oom-pulse-dot"></span>
+    <span>OOM Inspector</span>
+    <span id="oom-inspector-badge" class="oom-badge hidden">0</span>
+  </button>
+
+  <aside id="oom-inspector-drawer" class="oom-drawer hidden no-print" aria-label="OOM Object Inspector">
+    <div class="oom-drawer-header">
+      <div class="oom-drawer-title">
+        <strong>🔍 OOM Object & State Inspector</strong>
+        <span class="pill pill-teal">Live UML Runtime Proof</span>
+      </div>
+      <div class="oom-tabs">
+        <button type="button" class="oom-tab active" data-oom-tab="log">State Log</button>
+        <button type="button" class="oom-tab" data-oom-tab="objects">Live Objects</button>
+        <button type="button" class="oom-tab" data-oom-tab="hierarchy">Class Hierarchy</button>
+      </div>
+      <button type="button" id="oom-drawer-close" class="btn btn-sm btn-ghost-dark">✕ Close</button>
+    </div>
+    <div class="oom-drawer-body">
+      <div id="oom-panel-log" class="oom-panel active"></div>
+      <div id="oom-panel-objects" class="oom-panel"></div>
+      <div id="oom-panel-hierarchy" class="oom-panel"></div>
+    </div>
+  </aside>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="footer no-print">
+    <div class="footer-container">
+      <div>
+        <strong>CrisisOps</strong> — Connecting People, Coordinating Rescue, Building Resilience.
+        <span class="footer-sep">•</span>
+        <span>OOM Mini Project (SIH26206)</span>
+      </div>
+      <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+        <button id="footer-about-btn" class="btn-reset-demo">👥 Team & SIH</button>
+        <button id="btn-reset-demo" class="btn-reset-demo" title="Restore initial Indian demo incidents and requests without deleting uploaded UML diagrams">
+          ↻ Reset Demo Data
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
